@@ -770,7 +770,7 @@ check($gridValues['grid'] === 'OM89MH', 'QSO 网格取第一条日志的网格')
 $gridList = QslCard::values(['qso_date' => '2026-10-12', 'qso_call' => 'JA1ABC', 'qso' => ['raw' => ['station_gridsquare' => 'NL96,NL97,OL06,OL07']]]);
 check($gridList['station_grid'] === 'NL96,NL97,OL06,OL07', '台址网格保留第一条 QSO 的完整网格数据');
 $extraTime = QslCard::values([
-    'qso_call' => 'BI3BCX', 'qso_date' => '2025-07-17',
+    'qso_call' => 'JA1ABC', 'qso_date' => '2025-07-17',
     'qso' => ['qso_date' => '2025-07-17', 'raw' => ['qso_date' => '2025-07-17 13:53:00']],
 ]);
 check(($extraTime['time_on'] ?? '') === '13:53' && ($extraTime['time_bjt'] ?? '') === '21:53', '多 QSO 快照从原始时间恢复 UTC/BJT');
@@ -780,7 +780,7 @@ check($satValues['freq'] === "↑145.900\n↓435.500", '卫星 QSO 的普通频�
 $normalFreqValues = QslCard::values(['qso_date' => '2026-10-12', 'qso_call' => 'JA1ABC', 'qso_mode' => 'FT8', 'qso_band' => '20m', 'qso' => ['raw' => ['freq' => 14.074, 'my_gridsquare' => 'OM89']]]);
 check($normalFreqValues['freq'] === '14.074' && $normalFreqValues['sat_freq'] === '', '非卫星 QSO 频率字段保持单行');
 check($normalFreqValues['station_grid'] === 'OM89', 'QSL 卡包含台址网格');
-$bxbSat = QslCard::values(['qso_date' => '2026-06-07', 'qso_call' => 'BI3BXB', 'qso_mode' => 'FM', 'qso_band' => '2m', 'qso' => ['raw' => ['qso_date' => '2026-06-07 10:50:00', 'freq' => '145850000', 'freq_rx' => '436795000', 'prop_mode' => 'SAT', 'sat_name' => 'SO-50']]]);
+$bxbSat = QslCard::values(['qso_date' => '2026-06-07', 'qso_call' => 'JA1XYZ', 'qso_mode' => 'FM', 'qso_band' => '2m', 'qso' => ['raw' => ['qso_date' => '2026-06-07 10:50:00', 'freq' => '145850000', 'freq_rx' => '436795000', 'prop_mode' => 'SAT', 'sat_name' => 'SO-50']]]);
 check($bxbSat['freq'] === "↑145.850\n↓436.795", 'Wavelog 卫星 QSO 的 freq 作为上行、freq_rx 作为下行');
 check($bxbSat['time_utc'] === '10:50' && $bxbSat['time_bjt'] === '18:50', 'Wavelog QSO 日期时间可回退为 UTC 时间');
 $pendingValues = QslCard::values(['status' => 'printed', 'qso' => ['raw' => ['qsl_rcvd' => 'N']]]);
