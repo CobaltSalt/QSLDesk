@@ -34,13 +34,15 @@ if (empty($_SESSION['install_csrf'])) {
 }
 
 $errors = [];
+$configDir = dirname($configPath);
+$configWritable = is_dir($configDir) && is_writable($configDir);
 $requirements = [
     'PHP 8.2+' => version_compare(PHP_VERSION, '8.2.0', '>='),
     'curl' => extension_loaded('curl'),
     'mbstring' => extension_loaded('mbstring'),
     'session' => extension_loaded('session'),
     'json' => extension_loaded('json'),
-    '项目目录可写（写 config.php）' => is_writable($root),
+    '配置目录可写（写 config.php）' => $configWritable,
     '至少一个数据库驱动' => extension_loaded('pdo_sqlite') || extension_loaded('pdo_mysql'),
 ];
 $driverStatus = [
@@ -164,10 +166,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $requirementsOk) {
             'cookie_path' => rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/') . '/',
         ]);
         $php = "<?php\n// QSL Desk 安装器生成；请勿放入版本库。\nreturn " . var_export($config, true) . ";\n";
-        if (@file_put_contents($configPath, $php) === false) {
-            $errors[] = '无法写入 config.php，请检查项目目录写权限。';
+        // 先写临时配置；数据库初始化成功后再原子替换。失败时不会留下
+        // 一个指向半初始化数据库的 config.php。
+        $configTmp = $configPath . '.tmp-' . bin2hex(random_bytes(6)) . '.php';
+        if (@file_put_contents($configTmp, $php) === false) {
+            @unlink($configTmp);
+            $errors[] = '无法写入 config.php，请检查配置目录写权限。';
         } else {
-            @chmod($configPath, 0640);
+            @chmod($configTmp, 0640);
             try {
                 require_once $root . '/inc/settings.php';
                 $pdo = Db::connect($config);
@@ -185,9 +191,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $requirementsOk) {
                     'INSERT INTO app_user (callsign, name, password_hash, is_admin, role, wavelog_url, wavelog_token, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)'
                 );
                 $stmt->execute([$adminCallsign, $form['name'], password_hash($password, PASSWORD_DEFAULT), 'admin', trim($form['wavelog_url']), trim($form['wavelog_token']), $now, $now]);
+                if (!@rename($configTmp, $configPath)) {
+                    @unlink($configTmp);
+                    throw new RuntimeException('无法写入 config.php，请检查配置目录写权限。');
+                }
+                @chmod($configPath, 0640);
                 header('Location: index.php?installed=1');
                 exit;
             } catch (Throwable $e) {
+                @unlink($configTmp);
                 $errors[] = '数据库初始化失败：' . $e->getMessage();
             }
         }

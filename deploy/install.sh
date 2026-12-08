@@ -10,6 +10,7 @@ CONF="${CONF_DIR}/config.php"
 WWW_USER="${QSL_WWW_USER:-www-data}"
 PHP_BIN="${PHP_BIN:-php}"
 DB_DRIVER="${QSL_DB_DRIVER:-sqlite}"
+MY_CALL=""
 
 if [[ "$(id -u)" -ne 0 ]]; then
   echo "请用 root 运行：sudo ./deploy/install.sh" >&2
@@ -92,6 +93,11 @@ fi
 chown -R root:"$WWW_USER" "$APP"
 find "$APP" -type d -exec chmod 0755 {} +
 find "$APP" -type f -exec chmod 0644 {} +
+# 配置可能在开发模式下放在项目根目录；不能被 find 改成全局可读。
+if [[ -f "$APP/config.php" ]]; then
+  chown root:"$WWW_USER" "$APP/config.php"
+  chmod 0640 "$APP/config.php"
+fi
 chmod 0755 "$APP/bin/init.php" "$APP/bin/backup.php" "$APP/bin/hash-password.php" 2>/dev/null || true
 
 if [[ ! -f "$CONF" ]]; then
@@ -139,7 +145,7 @@ if [[ ! -f "$CONF" ]]; then
     "$PHP_BIN" "${SRC}/bin/write-config.php"
   chown root:"$WWW_USER" "$CONF"
   chmod 0640 "$CONF"
-  unset PW PW2 PW_HASH WL_TOKEN MY_CALL
+  unset PW PW2 PW_HASH WL_TOKEN
 else
   echo "保留现有配置：${CONF}（如需修改请直接编辑）"
 fi
@@ -147,9 +153,17 @@ fi
 echo
 echo "初始化数据库…"
 if command -v runuser >/dev/null 2>&1; then
-  runuser -u "$WWW_USER" -- "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF" --callsign "$MY_CALL"
+  if [[ -n "$MY_CALL" ]]; then
+    runuser -u "$WWW_USER" -- "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF" --callsign "$MY_CALL"
+  else
+    runuser -u "$WWW_USER" -- "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF"
+  fi
 else
-  su -s /bin/sh "$WWW_USER" -c "$(printf '%q ' "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF" --callsign "$MY_CALL")"
+  if [[ -n "$MY_CALL" ]]; then
+    su -s /bin/sh "$WWW_USER" -c "$(printf '%q ' "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF" --callsign "$MY_CALL")"
+  else
+    su -s /bin/sh "$WWW_USER" -c "$(printf '%q ' "$PHP_BIN" "${APP}/bin/init.php" --config "$CONF")"
+  fi
 fi
 
 if command -v apache2ctl >/dev/null 2>&1 && [[ -d /etc/apache2/conf-available ]]; then

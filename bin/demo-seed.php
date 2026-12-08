@@ -62,43 +62,30 @@ if (!$demoStation || trim((string) ($demoStation['station_addr1'] ?? '')) === ''
     Auth::setStation($pdo, $demoUserId, [
         'callsign' => $demoCall,
         'name' => $demoName,
-        'addr1' => '河北省秦皇岛市海港区演示路 1 号',
+        'addr1' => '示例市示例区演示路 1 号',
         'addr2' => '',
         'addr3' => '',
-        'addr4' => '066000',
+        'addr4' => '000000',
         'country' => 'China',
-        'postcode' => '066000',
+        'postcode' => '000000',
     ]);
 }
 
 // Demo account gets private copies of the admin's templates so its EB cards
 // continue to print after template ownership was introduced.
 $templateMaps = ['qsl' => [], 'eb' => []];
-foreach (['qsl' => 'qsl_templates', 'eb' => 'eb_templates'] as $kind => $setting) {
-    $raw = Settings::get($pdo, $setting);
-    $items = $raw !== '' ? json_decode($raw, true) : [];
-    if (!is_array($items)) {
-        $items = [];
+$adminId = (int) (Db::scalar($pdo, 'SELECT id FROM app_user WHERE is_admin = 1 ORDER BY id LIMIT 1') ?: 0);
+foreach (['qsl' => 'qsl', 'eb' => 'eb'] as $kind => $suffix) {
+    $own = $kind === 'eb' ? QslCard::ebTemplates($pdo, $demoUserId) : QslCard::templates($pdo, $demoUserId);
+    if ($own || $adminId <= 0 || $adminId === $demoUserId) {
+        continue;
     }
-    $hasOwn = false;
-    foreach ($items as $item) {
-        if (is_array($item) && (int) ($item['owner_user_id'] ?? 0) === $demoUserId) {
-            $hasOwn = true;
-            break;
-        }
-    }
-    if (!$hasOwn) {
-        foreach ($items as $oldId => $item) {
-            if (!is_array($item) || (int) ($item['owner_user_id'] ?? 0) === $demoUserId) {
-                continue;
-            }
-            $newId = $kind . 'demo' . bin2hex(random_bytes(3));
-            $item['id'] = $newId;
-            $item['owner_user_id'] = $demoUserId;
-            $items[$newId] = $item;
-            $templateMaps[$kind][(string) $oldId] = $newId;
-        }
-        Settings::setMany($pdo, [$setting => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+    $source = $kind === 'eb' ? QslCard::ebTemplates($pdo, $adminId) : QslCard::templates($pdo, $adminId);
+    foreach ($source as $oldId => $template) {
+        $copy = $template;
+        $copy['id'] = '';
+        $saved = $kind === 'eb' ? QslCard::saveEbTemplate($pdo, $copy) : QslCard::saveTemplate($pdo, $copy);
+        $templateMaps[$kind][(string) $oldId] = (string) $saved['id'];
     }
 }
 if ($templateMaps['eb']) {
@@ -129,8 +116,8 @@ if ($existingCards === 0) {
             'qso_date' => '2026-11-15', 'time' => '21:05', 'band' => '15m', 'mode' => 'CW', 'scope' => 'international', 'type' => 'ordinary', 'transport' => 'air',
         ],
         [
-            'callsign' => 'BD3DEMO', 'name' => '演示地址', 'addr1' => '河北省秦皇岛市海港区演示路 1 号',
-            'addr2' => '', 'addr3' => '', 'addr4' => '066000', 'country' => 'China', 'phone' => '13800000000',
+            'callsign' => 'BD3DEMO', 'name' => '演示地址', 'addr1' => '示例市示例区演示路 1 号',
+            'addr2' => '', 'addr3' => '', 'addr4' => '000000', 'country' => 'China', 'phone' => '00000000000',
             'qso_date' => '2026-11-12', 'time' => '03:40', 'band' => '2m', 'mode' => 'SSB', 'scope' => 'domestic', 'type' => 'registered', 'transport' => '',
         ],
     ];
