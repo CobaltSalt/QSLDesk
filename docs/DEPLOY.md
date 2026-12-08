@@ -65,7 +65,7 @@ sudo ./deploy/install.sh
 4. 以 `www-data` 运行 `bin/init.php` 建表/播种演示地址；
 5. 写 Apache 配置并 `configtest`、reload。
 
-> 脚本不会执行 `git checkout`、不会跑 Wavelog migrate、不会改 `/var/www/html/wavelog`，也不会连 192.168.100.55 的数据库。
+> 脚本不会执行 `git checkout`、不会跑 Wavelog migrate、不会改 `/var/www/html/wavelog`，也不会连接 Wavelog 的数据库。
 
 完成后打开：
 

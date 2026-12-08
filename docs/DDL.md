@@ -283,7 +283,7 @@ PRAGMA user_version = 9;
 
 数据库层同时支持 SQLite 和 MySQL 8 / MariaDB 10.6+。MySQL 场景下需要：
 
-1. 在 192.168.100.55 建**独立**数据库 `qslmgr` 和独立用户，不复用 `wavelog`。
+1. 在 Wavelog 所在服务器建**独立**数据库 `qslmgr` 和独立用户，不复用 `wavelog`。
 2. 把 `INTEGER PRIMARY KEY` 改成 `GENERATED ALWAYS AS IDENTITY` 或 `BIGSERIAL`；`TEXT` 保留。
 3. 把 `CHECK` 保留；部分唯一索引语法一致。
 4. 把 `Db::connect` 的 DSN 换成 `pgsql:`；`PRAGMA` 改成 `SET`。

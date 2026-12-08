@@ -158,7 +158,7 @@ sudo ./deploy/install.sh
 5. 以 `www-data` 初始化 SQLite 或 MySQL；
 6. 添加 Apache 配置，禁止访问 `bin/`、`inc/`、`tests/`、`deploy/`、`docs/`、`data/`，`configtest` 通过后 reload。
 
-不修改 `/var/www/html/wavelog`，不执行 Wavelog migrate，也不访问 192.168.100.55。
+不修改 `/var/www/html/wavelog`，不执行 Wavelog migrate，也不访问 Wavelog 数据库。
 
 访问：<https://qsl.example.com/>
 
