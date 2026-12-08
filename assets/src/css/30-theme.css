@@ -1,0 +1,91 @@
+/* ---------------- theme toggle / dark mode ---------------- */
+:root {
+  --violet: #7c3aed;
+  --violet-soft: #f3e8ff;
+}
+.theme-toggle .theme-icon-moon { display: none; }
+body[data-theme="dark"] .theme-toggle .theme-icon-sun { display: none; }
+body[data-theme="dark"] .theme-toggle .theme-icon-moon { display: block; }
+
+body[data-theme="dark"] {
+  --ink: #e5edf8;
+  --ink-2: #cbd5e1;
+  --muted: #94a3b8;
+  --muted-2: #64748b;
+  --line: #243247;
+  --line-2: #334155;
+  --bg: #0b1220;
+  --card: #111c31;
+  --teal: #14b8a6;
+  --teal-dark: #2dd4bf;
+  --teal-soft: #0f2e2a;
+  --amber: #fbbf24;
+  --amber-soft: #3a2a12;
+  --red: #f87171;
+  --red-soft: #3b1717;
+  --blue: #60a5fa;
+  --blue-soft: #172554;
+  --violet: #c4b5fd;
+  --violet-soft: #2e1b52;
+  --nav: #070d18;
+  --nav-2: #0f1a2e;
+  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 30px rgba(0,0,0,.20);
+  color-scheme: dark;
+  background: var(--bg);
+}
+body[data-theme="dark"] .topbar { background: rgba(11,18,32,.88); }
+body[data-theme="dark"] .modal-card { background: var(--card); color: var(--ink); }
+body[data-theme="dark"] .kv { border-bottom-color: #1e2c42; }
+body[data-theme="dark"] .btn,
+body[data-theme="dark"] .seg,
+body[data-theme="dark"] .icon-btn:hover { background: #16243a; color: var(--ink-2); }
+body[data-theme="dark"] .btn:hover { background: #1e293b; }
+body[data-theme="dark"] .btn-ghost { background: transparent; }
+body[data-theme="dark"] .btn-primary { background: var(--teal); color: #04211d; border-color: var(--teal); }
+body[data-theme="dark"] .btn-primary:hover { background: #2dd4bf; }
+body[data-theme="dark"] .btn-danger { background: transparent; border-color: #7f1d1d; color: #fca5a5; }
+body[data-theme="dark"] .btn-danger:hover { background: #3b1717; }
+body[data-theme="dark"] .seg { border-color: var(--line-2); }
+body[data-theme="dark"] .seg button { color: var(--muted); border-right-color: var(--line); }
+body[data-theme="dark"] .seg button.active { background: #0f766e; color: #ecfeff; }
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea { background: #0f1a2e; color: var(--ink); border-color: var(--line-2); }
+body[data-theme="dark"] input::placeholder,
+body[data-theme="dark"] textarea::placeholder { color: #64748b; }
+body[data-theme="dark"] th { background: #0f1a2e; color: var(--muted); border-bottom-color: var(--line); }
+body[data-theme="dark"] td { border-bottom-color: #1e2c42; }
+body[data-theme="dark"] tbody tr:hover td { background: #0f1a2e; }
+body[data-theme="dark"] .quick-card,
+body[data-theme="dark"] .scan-result,
+body[data-theme="dark"] .address-option,
+body[data-theme="dark"] .qso-option,
+body[data-theme="dark"] .guide-toc-item { background: var(--card); }
+body[data-theme="dark"] .modal-foot,
+body[data-theme="dark"] .note,
+body[data-theme="dark"] .guide-note,
+body[data-theme="dark"] .postage-quote { background: #0f1a2e; }
+body[data-theme="dark"] .guide-toc-item:hover { background: #16243a; }
+body[data-theme="dark"] .guide-toc-item.active { background: #123a35; color: #5eead4; }
+body[data-theme="dark"] .guide-section code,
+body[data-theme="dark"] .guide-hero code,
+body[data-theme="dark"] .note code { background: #1e293b; color: var(--ink-2); }
+body[data-theme="dark"] .badge-draft,
+body[data-theme="dark"] .badge-cancelled,
+body[data-theme="dark"] .badge-plain,
+body[data-theme="dark"] .tag-gray { background: #1e293b; color: #cbd5e1; }
+body[data-theme="dark"] .badge-replied { background: #052e2b; color: #5eead4; }
+body[data-theme="dark"] .alert-error { border-color: #7f1d1d; color: #fca5a5; }
+body[data-theme="dark"] .alert-info { border-color: #1e3a8a; color: #93c5fd; }
+body[data-theme="dark"] .alert-warn { border-color: #78350f; color: #fcd34d; }
+body[data-theme="dark"] .chip { background: #1e293b; color: #cbd5e1; }
+body[data-theme="dark"] .chip-registered { background: #3a2a12; color: #fbbf24; }
+body[data-theme="dark"] .chip-receipt { background: #2e1b52; color: #c4b5fd; }
+body[data-theme="dark"] .postage-quote.has-result { background: #0f2e2a; }
+body[data-theme="dark"] .postage-amount { color: #5eead4; }
+body[data-theme="dark"] .timeline-item,
+body[data-theme="dark"] .due-row,
+body[data-theme="dark"] .faq { border-bottom-color: #1e2c42; }
+body[data-theme="dark"] .mini-label { background: #fff; color: #0f172a; }
+body[data-theme="dark"] .login-card { background: #111c31; color: var(--ink); }
+

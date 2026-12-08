@@ -1,0 +1,64 @@
+/* ---------------- in-page guide ---------------- */
+.guide-hero {
+  background: linear-gradient(135deg, #0b1220, #13233d);
+  color: #e2e8f0; border-radius: 16px; padding: 26px 28px;
+  box-shadow: 0 18px 40px rgba(11,18,32,.20); margin-bottom: 16px;
+}
+.guide-kicker { color: #5eead4; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.guide-hero h2 { font-size: 24px; letter-spacing: -.02em; margin: 6px 0 8px; }
+.guide-hero p { color: #94a3b8; max-width: 760px; line-height: 1.7; font-size: 13.5px; }
+.guide-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.guide-hero .btn { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); color: #e2e8f0; }
+.guide-hero .btn-primary { background: #14b8a6; border-color: #14b8a6; color: #04211d; }
+.guide-hero .btn:hover { background: rgba(255,255,255,.14); }
+.guide-hero .btn-primary:hover { background: #0f9d8f; }
+
+.guide-toc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.guide-toc-item {
+  display: flex; align-items: center; gap: 9px; padding: 11px 12px; text-align: left;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+  color: var(--ink-2); font-size: 12.5px; font-weight: 600; box-shadow: var(--shadow);
+}
+.guide-toc-item span { font-family: var(--mono); color: var(--teal-dark); font-size: 11px; }
+.guide-toc-item:hover { border-color: var(--teal); background: #fbfffe; }
+.guide-toc-item.active { border-color: var(--teal); background: #ecfdf9; color: var(--teal-dark); box-shadow: inset 0 0 0 1px var(--teal); }
+.guide-section[hidden] { display: none !important; }
+.guide-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.guide-pager .btn { font-size: 12px; }
+.guide-section { margin-bottom: 18px; scroll-margin-top: 86px; }
+.guide-section .panel-body { padding: 20px; }
+.guide-section h3 { font-size: 13px; letter-spacing: .01em; margin: 18px 0 8px; color: var(--ink); }
+.guide-section h3:first-child { margin-top: 0; }
+.guide-steps { margin: 0; padding-left: 22px; color: var(--ink-2); font-size: 13px; line-height: 1.75; }
+.guide-steps li { margin-bottom: 9px; padding-left: 2px; }
+.guide-steps.compact li { margin-bottom: 7px; }
+.guide-steps strong { color: var(--ink); }
+.guide-list { margin: 0; padding-left: 20px; color: var(--ink-2); font-size: 13px; line-height: 1.8; }
+.guide-list li { margin-bottom: 5px; }
+.guide-note { margin-top: 14px; background: #fbfcfe; border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 9px; padding: 11px 13px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+.guide-note strong { color: var(--ink-2); }
+.guide-links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guide-links a, .guide-links button { font-size: 12.5px; font-weight: 700; }
+.guide-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.guide-table td, .guide-table th { font-size: 12.5px; }
+.guide-table td:first-child { color: var(--muted); white-space: nowrap; }
+.faq { border-bottom: 1px solid #eef2f7; padding: 11px 0; }
+.faq:last-of-type { border-bottom: 0; }
+.faq summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink-2); list-style: none; display: flex; align-items: center; gap: 8px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before { content: "＋"; color: var(--teal-dark); font-family: var(--mono); font-size: 12px; }
+.faq[open] summary::before { content: "−"; }
+.faq p { margin: 8px 0 2px 22px; color: var(--muted); font-size: 12.5px; line-height: 1.75; }
+.guide-section code, .guide-hero code { font-family: var(--mono); background: #eef2f7; color: var(--ink-2); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+@media (max-width: 980px) {
+  .guide-toc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .guide-hero { padding: 20px; }
+  .guide-hero h2 { font-size: 20px; }
+  .guide-toc { grid-template-columns: 1fr 1fr; }
+  .guide-toc-item { padding: 9px 10px; font-size: 12px; }
+  .guide-section .panel-body { padding: 15px; }
+}
+

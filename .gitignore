@@ -1,0 +1,15 @@
+data/
+config.php
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+.idea/
+.vscode/
+tests/test-config.php
+tests/api-config.php
+preview-*.html
+tests/print-preview.html
+.env
+*.log
+data/backups/

@@ -1,0 +1,457 @@
+  // ------------------------------------------------------------- out list
+  function outStatusParams() {
+    if (state.outStatus === 'overdue') return { overdue: 1 };
+    if (state.outStatus === 'pending') return { status: 'draft,printed' };
+    if (state.outStatus === 'draft') return { status: 'draft' };
+    if (state.outStatus === 'printed') return { status: 'printed' };
+    if (state.outStatus === 'all') return {};
+    return { status: state.outStatus };
+  }
+  function renderOutList(token) {
+    spinner('读取发卡记录…');
+    api('cards.out.list', { params: Object.assign({ q: state.outQuery, limit: 50, offset: (state.outPage - 1) * 50 }, outStatusParams(), outMailParams()) }).then(function (data) {
+      if (token !== state.renderToken) return;
+      var tabs = [
+        ['all', '全部'], ['draft', '待打印'], ['printed', '待交寄'], ['sent', '在途'], ['overdue', '超期'], ['replied', '已回卡'], ['returned', '退信']
+      ];
+      var rows = data.items.length ? data.items.map(function (card) {
+        var picked = state.selectedOut.indexOf(Number(card.id)) >= 0;
+        return '<tr class="clickable' + mailRowClass(card) + '" data-action="out-detail" data-id="' + card.id + '">' +
+          '<td class="nowrap">' + (!canWrite() || card.status === 'cancelled' ? '' : '<input type="checkbox" class="out-check" data-id="' + card.id + '" aria-label="选择发卡" ' + (picked ? 'checked' : '') + '>') + '</td>' +
+          '<td><span class="call">' + esc(card.qso_call) + '</span><div class="sub">' + esc(qsoLabel(card)) + '</div></td>' +
+          '<td class="nowrap">' + methodBadge(card.method) + '</td>' +
+          '<td>' + mailTags(card) + '</td>' +
+          '<td>' + statusBadge(card) + '</td>' +
+          '<td class="nowrap">' + dateText(card.sent_at) + '<div class="sub">' + (card.remind_at ? '应回 ' + dateText(card.remind_at) : '') + '</div></td>' +
+          '<td class="mono small">' + esc(card.tracking_no || '—') + '</td>' +
+          '<td>' + (card.has_reply ? '<span class="badge badge-replied">有回卡</span>' : '<span class="muted small">—</span>') + '</td>' +
+          '<td><div class="row-actions">' +
+            ((canWrite() && (card.status === 'draft' || card.status === 'printed'))
+              ? '<button class="btn btn-sm" type="button" data-action="out-sent" data-id="' + card.id + '">确认寄出</button>'
+              : '') +
+            '<button class="btn btn-sm" type="button" data-action="out-detail" data-id="' + card.id + '">详情</button>' +
+          '</div></td></tr>';
+      }).join('') : '<tr><td colspan="9"><div class="empty"><strong>没有匹配的发卡记录</strong>换个筛选条件，或新建一张卡。</div></td></tr>';
+      view.innerHTML =
+        '<div class="page-head"><div><p>共 ' + data.total + ' 条 · 超期按应回日期实时计算</p></div>' +
+          '<div class="right">' + (canWrite() ? '<button class="btn" type="button" id="out-batch-print" disabled>批量打印</button>' : '') + '<a class="btn" href="#/guide">发卡/退信指南</a>' + (canWrite() ? '<a class="btn btn-primary" href="#/out/new">＋ 新建发卡</a>' : '') + '</div></div>' +
+        '<div class="panel"><div class="toolbar">' +
+          '<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>' +
+            '<input id="out-search" type="search" placeholder="呼号 / QSO / 物流编码 / 备注" title="部分匹配，按 Enter 搜索" value="' + esc(state.outQuery) + '"></div>' +
+          '<div class="seg">' + tabs.map(function (t) {
+            return '<button type="button" data-out-tab="' + t[0] + '" class="' + (state.outStatus === t[0] ? 'active' : '') + '">' + t[1] + '</button>';
+          }).join('') + '</div>' +
+          '<select id="out-mail-filter" style="max-width:150px" aria-label="邮件类型筛选">' +
+            [['', '全部邮件'], ['international', '国际'], ['domestic', '国内'], ['air', '航空'], ['surface', '水陆路'], ['ordinary', '平信'], ['registered', '挂号'], ['receipt', '回执']].map(function (o) {
+              return '<option value="' + o[0] + '" ' + (state.outMailFilter === o[0] ? 'selected' : '') + '>' + o[1] + '</option>';
+            }).join('') + '</select>' +
+          ((state.outQuery || state.outStatus !== 'all' || state.outMailFilter) ? '<button class="btn btn-sm" type="button" id="out-reset">清除筛选</button>' : '') +
+          '<div class="spacer"></div><span class="muted small">' + data.total + ' 条</span>' +
+        '</div><div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="out-check-all" aria-label="全选当前页"></th><th>呼号 / QSO</th><th>方式</th><th>邮件</th><th>状态</th><th>寄出 / 应回</th><th>物流编码</th><th>回卡</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' + pager(data.total, state.outPage, 50, 'out') + '</div>';
+      var search = $('#out-search');
+      search.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { state.outQuery = search.value.trim(); state.outPage = 1; state.selectedOut = []; renderOutList(++state.renderToken); }
+        if (e.key === 'Escape') { state.outQuery = ''; state.outPage = 1; state.selectedOut = []; renderOutList(++state.renderToken); }
+      });
+      var outReset = $('#out-reset');
+      if (outReset) outReset.addEventListener('click', function () {
+        state.outQuery = ''; state.outStatus = 'all'; state.outMailFilter = ''; state.outPage = 1; state.selectedOut = [];
+        renderOutList(++state.renderToken);
+      });
+      $$('[data-page-kind="out"]').forEach(function (b) { b.addEventListener('click', function () { if (b.disabled) return; state.outPage = Number(b.dataset.page); state.selectedOut = []; renderOutList(++state.renderToken); }); });
+      $$('[data-out-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.outStatus = btn.dataset.outTab; state.outPage = 1; state.selectedOut = [];
+          renderOutList(++state.renderToken);
+        });
+      });
+      var mailFilter = $('#out-mail-filter');
+      if (mailFilter) mailFilter.addEventListener('change', function () {
+        state.outMailFilter = mailFilter.value; state.outPage = 1;
+        state.selectedOut = [];
+        renderOutList(++state.renderToken);
+      });
+      function updateBatchButton() {
+        var btn = $('#out-batch-print');
+        if (!btn) return;
+        btn.disabled = state.selectedOut.length === 0;
+        btn.textContent = state.selectedOut.length ? '批量打印（' + state.selectedOut.length + '）' : '批量打印';
+      }
+      $$('.out-check').forEach(function (box) {
+        box.addEventListener('click', function (e) { e.stopPropagation(); });
+        box.addEventListener('change', function () {
+          var id = Number(box.dataset.id);
+          if (box.checked && state.selectedOut.indexOf(id) < 0) state.selectedOut.push(id);
+          if (!box.checked) state.selectedOut = state.selectedOut.filter(function (v) { return v !== id; });
+          updateBatchButton();
+        });
+      });
+      var checkAll = $('#out-check-all');
+      if (checkAll) checkAll.addEventListener('change', function () {
+        var ids = $$('.out-check').map(function (b) { return Number(b.dataset.id); });
+        ids.forEach(function (id) {
+          var on = state.selectedOut.indexOf(id) >= 0;
+          if (checkAll.checked && !on) state.selectedOut.push(id);
+          if (!checkAll.checked && on) state.selectedOut = state.selectedOut.filter(function (v) { return v !== id; });
+        });
+        $$('.out-check').forEach(function (b) { b.checked = checkAll.checked; });
+        updateBatchButton();
+      });
+      var batchPrint = $('#out-batch-print');
+      if (batchPrint) batchPrint.addEventListener('click', function () {
+        if (!state.selectedOut.length) return;
+        batchPrintModal(state.selectedOut.slice());
+      });
+      updateBatchButton();
+    }).catch(function (err) {
+      if (token === state.renderToken) errorView(err);
+    });
+  }
+
+  function batchPrintModal(ids) {
+    if (!ids.length) return;
+    api('settings.get').then(function (data) {
+      var mode = (data.settings && data.settings.print_mode) === 'envelope' ? 'envelope' : 'labels';
+      var labels = data.labels || { profiles: {}, default: '' };
+      var env = data.envelope || { profiles: {}, default: '' };
+      var body = '<div class="alert alert-info">已选择 ' + ids.length + ' 张发卡。同一信封的多张卡按一套标签或一封信封处理。</div>';
+      if (mode === 'envelope') {
+        body += '<div class="field"><label class="field-label">信封规格</label><select id="batch-envelope-profile">' +
+          Object.keys(env.profiles).map(function (key) {
+            return '<option value="' + esc(key) + '" ' + (env.default === key ? 'selected' : '') + '>' + esc(env.profiles[key].name) + '</option>';
+          }).join('') + '</select></div>' +
+          '<label class="check" style="margin-top:12px"><input type="checkbox" id="batch-sase"> 生成回邮信封（SASE）</label>' +
+          '<div class="hint">勾选后每张卡同时生成寄出信封和回邮信封；回邮信封以本台地址为收件人，寄件人栏留空。</div>' +
+          '<div class="field" style="margin-top:12px"><label class="field-label">信封备注（自定义）</label><input id="batch-envelope-note" type="text" maxlength="120" placeholder="例如 平信 / 航空 / 请勿折弯"></div>' +
+          '<div class="hint">备注和邮件类型会显示在条码粘贴框内。</div>';
+      } else {
+        var rk = printKindsValue((data.settings && data.settings.print_labels) || 'all');
+        body += '<div class="field"><label class="field-label">标签规格</label><select id="batch-label-profile">' +
+          Object.keys(labels.profiles).map(function (key) {
+            return '<option value="' + esc(key) + '" ' + (labels.default === key ? 'selected' : '') + '>' + esc(labels.profiles[key].name) + '</option>';
+          }).join('') + '</select></div>' +
+          '<div class="field" style="margin-top:10px"><label class="field-label">标签内容</label>' +
+            '<label class="check"><input type="checkbox" id="batch-dest" ' + (rk.indexOf('dest') >= 0 ? 'checked' : '') + '> TO 收件地址标签</label>' +
+            '<label class="check" style="margin-top:6px"><input type="checkbox" id="batch-from" ' + (rk.indexOf('from') >= 0 ? 'checked' : '') + '> FROM 发信地址标签</label>' +
+            '<label class="check" style="margin-top:6px"><input type="checkbox" id="batch-reply" ' + (rk.indexOf('reply') >= 0 ? 'checked' : '') + '> RETURN 标签</label></div>';
+      }
+      body += qslTaskOption(data);
+      openModal('批量打印', body, {
+        foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" id="batch-print-submit">生成打印任务</button>'
+      });
+      $('#batch-print-submit').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        var payload = { ids: ids };
+        if (mode === 'envelope') {
+          payload.profile = $('#batch-envelope-profile').value;
+          payload.sase = $('#batch-sase').checked;
+          payload.note = $('#batch-envelope-note') ? $('#batch-envelope-note').value : '';
+        } else {
+          payload.profile = $('#batch-label-profile').value;
+          payload.kinds = [];
+          if ($('#batch-dest').checked) payload.kinds.push('dest');
+          if ($('#batch-from').checked) payload.kinds.push('from');
+          if ($('#batch-reply').checked) payload.kinds.push('reply');
+          if (!payload.kinds.length) { btn.disabled = false; toast('请选择至少一种标签内容', 'warn'); return; }
+        }
+        api('print.batch', { method: 'POST', body: payload }).then(function (job) {
+          queueQslTask(ids);
+          closeModal();
+          state.selectedOut = [];
+          toast('已生成批量打印任务');
+          openPrint(job.id, job.mode || mode);
+          renderOutList(++state.renderToken);
+        }).catch(function (err) { btn.disabled = false; fail(err); });
+      });
+    }).catch(fail);
+  }
+
+  function openOutDetail(id) {
+    api('cards.out.get', { params: { id: id } }).then(function (card) {
+      var addr = card.address || {};
+      var qr = qrSvg(qrUrl(card.reply_scan_code), 120);
+      var canSent = card.status === 'draft' || card.status === 'printed' || card.status === 'sent';
+      var incoming = card.incoming
+        ? '<div class="alert alert-info" style="margin:0 0 12px">已收到回卡：' + dateText(card.incoming.recv_date) + ' · ' + esc(card.incoming.method) + '</div>'
+        : '';
+      var returnedNote = card.status === 'returned'
+        ? '<div class="alert alert-warn">已退信：地址已自动设为无效。修正地址后到 <a href="#/out/new">新建发卡</a> 选同一个 QSO 重发；旧退信卡不占用“同一 QSO 活动卡”名额。</div>'
+        : '';
+      var body = returnedNote +
+        '<div class="inline" style="margin-bottom:12px">' + statusBadge(card) + methodBadge(card.method) +
+          (card.wavelog_synced_at ? '<span class="badge badge-replied">已同步 Wavelog</span>' : '') +
+          (card.wavelog_sync_error ? '<span class="badge badge-returned">同步失败</span>' : '') + '</div>' +
+        incoming +
+        '<div class="detail-grid">' +
+          '<div class="detail-item"><div class="k">呼号</div><div class="v call">' + esc(card.qso_call) + '</div></div>' +
+          '<div class="detail-item"><div class="k">QSO</div><div class="v">' + esc(qsoLabel(card)) + ' · #' + esc(card.qso_ref) + '</div></div>' +
+          '<div class="detail-item full"><div class="k">邮件类型</div><div class="v">' + mailTags(card) + '</div></div>' +
+          '<div class="detail-item"><div class="k">重量</div><div class="v">' + esc(card.weight_g || 20) + ' g</div></div>' +
+          '<div class="detail-item"><div class="k">邮资估算</div><div class="v">' + esc(money(card.postage_cents)) + (card.postage_group ? ' · ' + esc(card.postage_group) : '') + '</div></div>' +
+          '<div class="detail-item"><div class="k">实际成本</div><div class="v">' + esc(money(card.cost_cents)) + '</div></div>' +
+          '<div class="detail-item"><div class="k">寄出 / 应回</div><div class="v">' + dateText(card.sent_at) + ' / ' + dateText(card.remind_at) + '</div></div>' +
+          '<div class="detail-item"><div class="k">物流编码</div><div class="v mono">' + esc(card.tracking_no || '—') + '</div></div>' +
+          '<div class="detail-item full"><div class="k">地址</div><div class="v">' +
+            esc([addr.name, addr.addr1, addr.addr2, addr.addr3, addr.addr4, addr.country].filter(Boolean).join(' · ') || '—') +
+          '</div></div>' +
+          '<div class="detail-item full"><div class="k">备注</div><div class="v">' + esc(card.notes || '—') + '</div></div>' +
+          '<div class="detail-item full"><div class="qr-inline"><div class="qr">' + qr + '</div><div>' +
+            '<div class="k">RETURN 二维码</div><div class="code">' + esc(card.reply_scan_code) + '</div>' +
+            '<div class="sub">申请人使用 SAE 寄回时扫描此码，可定位本 QSO。</div></div></div></div>' +
+        '</div>' +
+        (card.wavelog_sync_error ? '<div class="alert alert-warn" style="margin-top:14px">Wavelog 回写：' + esc(card.wavelog_sync_error) + '</div>' : '') +
+        '<div class="section-title">操作记录</div><div class="timeline">' +
+          ((card.events || []).length ? card.events.map(function (e) {
+            return '<div class="timeline-item"><span class="timeline-dot"></span><div class="t"><strong>' + esc(e.message) + '</strong><div class="sub">' + timeText(e.ts) + '</div></div></div>';
+          }).join('') : '<div class="muted small">暂无</div>') +
+        '</div>';
+      var buttons = '';
+      if (canWrite()) {
+        if (card.status !== 'cancelled') buttons += '<button class="btn" type="button" data-action="out-print" data-id="' + card.id + '">打印</button>';
+        if (card.status !== 'cancelled') buttons += '<button class="btn" type="button" data-action="out-qsl-reprint" data-id="' + card.id + '">QSL 重打</button>';
+        buttons += '<button class="btn" type="button" data-action="out-edit" data-id="' + card.id + '">物流编码/备注</button>';
+        buttons += '<button class="btn" type="button" data-action="out-recalc-postage" data-id="' + card.id + '">重新估算邮资</button>';
+        buttons += '<button class="btn" type="button" data-action="out-pull-qsl" data-id="' + card.id + '">从 Wavelog 拉取 QSL 状态</button>';
+        if (canSent && card.status !== 'sent') buttons += '<button class="btn btn-primary" type="button" data-action="out-sent" data-id="' + card.id + '">确认寄出</button>';
+        if (card.status === 'sent') buttons += '<button class="btn" type="button" data-action="out-replied" data-id="' + card.id + '">确认回卡</button>';
+        buttons += '<button class="btn" type="button" data-action="out-sync" data-id="' + card.id + '">同步 Wavelog</button>';
+        if (card.status === 'sent') buttons += '<button class="btn btn-danger" type="button" data-action="out-returned" data-id="' + card.id + '">退信</button>';
+        if (card.status === 'draft' || card.status === 'printed') buttons += '<button class="btn btn-danger" type="button" data-action="out-cancel" data-id="' + card.id + '">取消</button>';
+      }
+      openModal('发卡详情 · ' + card.qso_call, body, { wide: true, foot: buttons });
+    }).catch(fail);
+  }
+
+  function qslTaskOption(data) {
+    if (!data.qsl || !data.qsl.configured) return '';
+    var templates = (data.qsl.templates || []).filter(function (t) { return t.configured; });
+    if (!templates.length) return '';
+    return '<div class="field" style="margin-top:12px"><label class="check"><input type="checkbox" id="print-qsl"> 同时打印 QSL 卡</label>' +
+      '<select id="qsl-template" style="margin-top:8px;max-width:320px">' +
+        templates.map(function (t) { return '<option value="' + esc(t.id) + '" ' + (data.qsl.default === t.id ? 'selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') +
+      '</select><label class="check" style="margin-top:8px"><input type="checkbox" id="qsl-manual"> 已手动填写 QSL 卡，跳过 QSL 打印</label>' +
+      '<div class="hint">QSL 卡作为独立任务加入队列，仅打印文字，不打印模板图片。</div></div>';
+  }
+
+  function qslReprintModal(id) {
+    Promise.all([api('settings.get'), api('cards.out.get', { params: { id: id } })]).then(function (values) {
+      var data = values[0] || {}, card = values[1] || {};
+      var qsoCount = Array.isArray(card.qsos) ? card.qsos.length : 1;
+      var templates = ((data.qsl && data.qsl.templates) || []).filter(function (t) {
+        return t.configured && (qsoCount <= 1 || (t.multi_qso && Number(t.qso_count) >= qsoCount));
+      });
+      var current = data.qsl && data.qsl.default ? data.qsl.default : (templates[0] ? templates[0].id : '');
+      var options = templates.map(function (t) {
+        return '<option value="' + esc(t.id) + '" ' + (t.id === current ? 'selected' : '') + '>' + esc(t.name) + (t.multi_qso ? ' · 多 QSO ×' + Number(t.qso_count) : '') + '</option>';
+      }).join('');
+      var body;
+      if (!templates.length) {
+        body = '<div class="alert alert-warn">没有可用于这张卡的 QSL 模板。' + (qsoCount > 1 ? '多 QSO 卡需要开启「多 QSO 卡」且数量不少于 ' + qsoCount + ' 的模板。' : '请先上传 QSL 卡背图片。') + '</div><p class="hint">请到「个人设置 → 卡片模板 → QSL 卡」检查模板。</p>';
+      } else {
+        body = '<div class="field"><label class="field-label">QSL 模板</label><select id="reprint-qsl-template">' + options + '</select><div class="hint">重打将按当前模板重新生成 QSL 卡任务；多 QSO 卡只显示数量足够的模板。</div></div>' +
+          '<div class="field" style="margin-top:10px"><label class="field-label">这张卡</label><div class="kv"><span class="k">呼号</span><span class="v">' + esc(card.qso_call || card.callsign || '—') + '</span></div><div class="kv"><span class="k">QSO</span><span class="v">' + (qsoCount > 1 ? qsoCount + ' 条同卡' : '1 条') + '</span></div></div>';
+      }
+      openModal('QSL 卡重打', body, { foot: templates.length ? '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" id="qsl-reprint-save">生成 QSL 任务</button>' : '<button class="btn" type="button" data-close="1">关闭</button>' });
+      var save = $('#qsl-reprint-save');
+      if (save) save.addEventListener('click', function () {
+        save.disabled = true;
+        api('qsl.print', { method: 'POST', body: { ids: [id], template_id: $('#reprint-qsl-template').value } }).then(function (job) {
+          closeModal();
+          toast('QSL 卡任务已生成');
+          openPrint(job.id, 'qsl_card');
+        }).catch(function (err) { save.disabled = false; fail(err); });
+      });
+    }).catch(fail);
+  }
+
+  function queueQslTask(ids) {
+    var box = $('#print-qsl');
+    if (!box || !box.checked || ($('#qsl-manual') && $('#qsl-manual').checked)) return Promise.resolve(null);
+    return api('qsl.print', { method: 'POST', body: { ids: ids, template_id: $('#qsl-template') ? $('#qsl-template').value : '' } }).then(function (job) {
+      toast('QSL 卡任务已加入打印队列');
+      return job;
+    }).catch(function (err) {
+      toast('QSL 卡任务创建失败：' + err.message, 'warn');
+      return null;
+    });
+  }
+
+  function envelopeModal(id, data) {
+    if (!data) {
+      api('settings.get').then(function (loaded) { envelopeModal(id, loaded); }).catch(fail);
+      return;
+    }
+    (function () {
+      var env = data.envelope || {};
+      var profiles = env.profiles || {};
+      var options = Object.keys(profiles).map(function (key) {
+        return '<option value="' + esc(key) + '" ' + (env.default === key ? 'selected' : '') + '>' + esc(profiles[key].name) + '</option>';
+      }).join('');
+      openModal('打印信封',
+        '<div class="field"><label class="field-label">信封规格</label><select id="envelope-profile">' + options + '</select>' +
+          '<div class="hint">打印前请在浏览器与打印机驱动中选择实际信封尺寸、100% 实际大小、无页边距。支持喷墨、激光及针式打印机。' + (env.print_sender ? ' 默认打印寄件人地址' : ' 当前不打印寄件人地址') + (env.print_postcode ? '和邮政编码。' : '。') + '</div></div>' +
+        '<label class="check" style="margin-top:12px"><input type="checkbox" id="envelope-sase"> 打印回邮信封（SASE）</label>' +
+        '<div class="hint">勾选后同时生成寄出信封和回邮信封；回邮信封以本台地址为收件人，寄件人栏留空。</div>' +
+        '<div class="field" style="margin-top:12px"><label class="field-label">信封备注（自定义）</label><input id="envelope-note" type="text" maxlength="120" placeholder="例如 平信 / 航空 / 请勿折弯"></div>' +
+        '<div class="hint">备注和邮件类型会显示在条码粘贴框内。</div>' +
+        qslTaskOption(data) +
+        '<div class="alert alert-info" style="margin-top:12px">寄件人地址取设置里的回邮地址；如需修改请到「设置 → 信封」。</div>',
+        { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" id="envelope-save">生成信封任务</button>' }
+      );
+      $('#envelope-save').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        api('print.envelope', { method: 'POST', body: {
+          id: id,
+          profile: $('#envelope-profile').value,
+          sase: $('#envelope-sase').checked,
+          note: $('#envelope-note') ? $('#envelope-note').value : ''
+        } }).then(function (job) {
+          queueQslTask([id]);
+          closeModal();
+          toast('已生成 ' + (job.envelope_name || '信封') + ' 打印任务');
+          openPrint(job.id, 'envelope');
+        }).catch(function (err) { btn.disabled = false; fail(err); });
+      });
+    })();
+  }
+
+  function printModal(id) {
+    api('settings.get').then(function (data) {
+      if (data.settings && data.settings.print_mode === 'envelope') {
+        envelopeModal(id, data);
+      } else {
+        reprintModal(id, data);
+      }
+    }).catch(fail);
+  }
+
+  function reprintModal(id, data) {
+    if (!data) {
+      api('settings.get').then(function (loaded) { reprintModal(id, loaded); }).catch(fail);
+      return;
+    }
+    var rk = printKindsValue((data.settings && data.settings.print_labels) || boot.printLabels || 'all');
+    var labels = data.labels || { profiles: {}, default: '' };
+    var labelOptions = Object.keys(labels.profiles).map(function (key) {
+      return '<option value="' + esc(key) + '" ' + (labels.default === key ? 'selected' : '') + '>' + esc(labels.profiles[key].name) + '</option>';
+    }).join('');
+    openModal('打印标签',
+      '<div class="field"><label class="field-label">标签规格</label><select id="label-profile">' + labelOptions + '</select></div>' +
+      '<div class="field" style="margin-top:10px"><label class="field-label">选择要打印的内容</label>' +
+        '<label class="check"><input type="checkbox" id="r-dest" ' + (rk.indexOf('dest') >= 0 ? 'checked' : '') + '> TO 收件地址标签</label>' +
+        '<label class="check" style="margin-top:8px"><input type="checkbox" id="r-from" ' + (rk.indexOf('from') >= 0 ? 'checked' : '') + '> FROM 发信地址标签</label>' +
+        '<label class="check" style="margin-top:8px"><input type="checkbox" id="r-reply" ' + (rk.indexOf('reply') >= 0 ? 'checked' : '') + '> RETURN 标签（本台地址 + 回卡二维码）</label>' +
+        '<div class="hint">补打不改变发卡状态；不选择任何项则取消操作。</div>' +
+      '</div>' + qslTaskOption(data),
+      { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" id="reprint-save">生成打印任务</button>' }
+    );
+    $('#reprint-save').addEventListener('click', function () {
+      var kinds = [];
+      if ($('#r-dest').checked) kinds.push('dest');
+      if ($('#r-from').checked) kinds.push('from');
+      if ($('#r-reply').checked) kinds.push('reply');
+      if (!kinds.length) { toast('至少选择一项', 'warn'); return; }
+      api('cards.out.reprint', { method: 'POST', body: { id: id, print_kinds: kinds, profile: $('#label-profile').value } }).then(function (r) {
+        queueQslTask([id]);
+        closeModal();
+        if (r.print_job) {
+          // 异步请求后再 window.open 可能被浏览器拦截，直接导航到打印页
+          window.location.href = 'print.php?job=' + encodeURIComponent(r.print_job.id) + '&auto=1';
+        } else {
+          toast('没有生成标签', 'warn');
+        }
+      }).catch(fail);
+    });
+  }
+
+  function outEditModal(id) {
+    api('cards.out.get', { params: { id: id } }).then(function (card) {
+      var methods = [['direct', 'Direct 直邮'], ['bureau', 'BURO 卡片局'], ['manager', 'Manager'], ['electronic', 'Electronic'], ['other', 'Other']];
+      openModal('物流编码 / 备注',
+        '<form id="out-edit-form" class="form-grid">' +
+          '<div class="field span-2"><label class="field-label">物流编码</label>' +
+            '<input type="text" name="tracking_no" value="' + esc(card.tracking_no || '') + '" placeholder="邮局回来后的物流编码；可留空" autofocus></div>' +
+          '<div class="field"><label class="field-label">寄送方式</label><select name="method">' +
+            methods.map(function (m) { return '<option value="' + m[0] + '" ' + (card.method === m[0] ? 'selected' : '') + '>' + m[1] + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field"><label class="field-label">成本（分，可空）</label><input type="number" name="cost_cents" min="0" step="1" value="' + esc(card.cost_cents || 0) + '"></div>' +
+          '<div class="field"><label class="field-label">国内 / 国际</label><select name="mail_scope" id="edit-scope">' +
+            [['', '请选择'], ['international', '国际'], ['domestic', '国内']].map(function (o) { return '<option value="' + o[0] + '" ' + (card.mail_scope === o[0] ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select><div class="hint">国内只区分平信/挂号；航空/水陆路仅国际适用。</div></div>' +
+          '<div class="field" id="edit-transport-field"><label class="field-label">航空 / 水陆路</label><select name="transport" id="edit-transport">' +
+            [['air', '航空'], ['surface', '水陆路']].map(function (o) { return '<option value="' + o[0] + '" ' + ((card.transport || 'air') === o[0] ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field"><label class="field-label">平信 / 挂号</label><select name="mail_type" id="edit-mailtype">' +
+            [['ordinary', '平信'], ['registered', '挂号']].map(function (o) { return '<option value="' + o[0] + '" ' + ((card.mail_type || 'ordinary') === o[0] ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select></div>' +
+          '<div class="field"><label class="field-label">重量（克）</label><input name="weight_g" type="number" min="1" max="2000" value="' + esc(card.weight_g || 20) + '"></div>' +
+          '<div class="field"><label class="check" style="margin-top:26px"><input name="receipt" type="checkbox" id="edit-receipt" ' + (card.receipt ? 'checked' : '') + '> 附回执（仅挂号）</label></div>' +
+          '<div class="field span-2"><label class="field-label">备注</label><textarea name="notes">' + esc(card.notes || '') + '</textarea></div>' +
+          '<div class="hint span-2">修改国内/国际、运输、平信/挂号、回执或重量后，保存会自动重算邮资。</div>' +
+        '</form>',
+        { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" id="out-edit-save">保存</button>' }
+      );
+      bindMailScope($('#edit-scope'), $('#edit-transport'), $('#edit-transport-field'));
+      bindReceipt($('#edit-mailtype'), $('#edit-receipt'));
+      $('#out-edit-save').addEventListener('click', function () {
+        var form = $('#out-edit-form');
+        api('cards.out.update', { method: 'POST', body: {
+          id: id,
+          tracking_no: form.elements.tracking_no.value.trim(),
+          method: form.elements.method.value,
+          mail_scope: form.elements.mail_scope.value,
+          mail_type: form.elements.mail_type.value,
+          transport: form.elements.transport.value,
+          receipt: form.elements.receipt.checked,
+          weight_g: form.elements.weight_g.value,
+          cost_cents: form.elements.cost_cents.value,
+          notes: form.elements.notes.value.trim()
+        } }).then(function (card) {
+          closeModal();
+          toast('已保存，邮资 ' + money(card.postage_cents));
+          renderOutList(++state.renderToken);
+        }).catch(fail);
+      });
+    }).catch(fail);
+  }
+
+  function sentModal(id) {
+    openModal('确认已寄出', 
+      '<div class="alert alert-warn">如需将卡片加入交寄批次，请勿在此处提前确认寄出；批次仅接收「已打印」卡片。</div>' +
+      '<form id="sent-form" class="form-grid">' +
+        '<div class="field"><label class="field-label">寄出日期</label><input type="date" name="sent_at" value="' + boot.today + '" required></div>' +
+        '<div class="field"><label class="field-label">寄送方式</label><select name="method"><option value="direct">Direct 直邮</option><option value="bureau">BURO 卡片局</option><option value="manager">Manager</option><option value="electronic">Electronic</option></select></div>' +
+        '<div class="field span-2"><div class="hint">确认寄出后会自动把 Wavelog 的 QSL sent 改为 Y。物流编码在邮局交寄后，到「交寄批次 → 交寄登记」登记。</div></div>' +
+        '<div class="field span-2"><label class="field-label">成本（分，可空）</label><input type="number" name="cost_cents" min="0" step="1" placeholder="例如 1200 = 12 元"></div>' +
+      '</form>',
+      { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" data-submit="sent-form">确认寄出</button>' }
+    );
+    var modal = document.querySelector('.modal-card');
+    if (modal) modal.dataset.cardId = String(id);
+  }
+
+  function repliedModal(id) {
+    openModal('确认回卡',
+      '<form id="replied-form" class="form-grid">' +
+        '<div class="field span-2"><label class="field-label">回卡日期</label><input type="date" name="reply_at" value="' + boot.today + '"></div>' +
+        '<div class="field span-2"><label class="check"><input type="checkbox" name="sync" checked> 回写 Wavelog 的 QSL received 状态</label></div>' +
+      '</form>',
+      { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-primary" type="button" data-submit="replied-form">确认回卡</button>' }
+    );
+    var modal = document.querySelector('.modal-card');
+    if (modal) modal.dataset.cardId = String(id);
+  }
+
+  function returnedModal(id) {
+    openModal('登记退信',
+      '<form id="returned-form"><div class="field"><label class="field-label">退信原因</label>' +
+        '<textarea name="reason" placeholder="地址不详 / 拒收 / 搬迁…"></textarea>' +
+        '<div class="hint">确认后该地址会标为无效，避免下次寄错。</div></div></form>',
+      { foot: '<button class="btn" type="button" data-close="1">取消</button><button class="btn btn-danger" type="button" data-submit="returned-form">确认退信</button>' }
+    );
+    var modal = document.querySelector('.modal-card');
+    if (modal) modal.dataset.cardId = String(id);
+  }
+
