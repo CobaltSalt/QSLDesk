@@ -2,7 +2,9 @@
 
 Wavelog 的纸质 QSL 收发管理：地址簿、发卡标签、RETURN 二维码、扫码收卡、超期提醒。独立 PHP 应用，**不改 Wavelog 源码，不连 Wavelog 数据库**。
 
-> 操作手册：[docs/GUIDE.md](docs/GUIDE.md)（网页侧边栏也有「使用指南」） · 项目说明：[PROJECT.md](PROJECT.md)
+> 操作手册：[docs/GUIDE.md](docs/GUIDE.md)（网页侧边栏也有「使用指南」） · 安装：[docs/INSTALL.md](docs/INSTALL.md) · 项目说明：[PROJECT.md](PROJECT.md)
+
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
 ![总览](docs/screenshots/dashboard.png)
 
@@ -69,16 +71,18 @@ USB HID 扫码枪 → 收卡页输入框 → 短码/URL 解析 → card_out
 
 演示数据由 `bin/demo-seed.php` 生成，包含：
 
-- 4 条演示地址
-- 7 张 QSL 发卡，覆盖待打印、已打印、已寄出、已回卡、退信、已取消六种状态
+- 4 条演示地址，地址和电话均为示例数据
+- 6 张 QSL 发卡，覆盖待打印、已打印、已寄出、已回卡、退信等状态
 - 1 条演示收卡
-- 3 张 EyeBall 卡
+- EyeBall 卡示例（需要管理员已配置 EyeBall 模板）
 - 1 个演示交寄批次
 - 打印队列含标签、QSL、EyeBall、信封/SASE 演示任务（含 1 个 SASE 信封任务和 1 个批量信封任务）
-- 演示账号有独立的 QSL/EB 模板副本
+- 管理员已有 QSL/EB 模板时，演示账号会复制一份独立模板
 - 所有演示数据带 `DEMO` / `DEMO-QSO` 标记
 
 演示数据通过 `owner_user_id` 归属于 `DEMO1`，不会出现在管理员或其他账号中。演示账号只能操作自己的数据；确认不需要后可删除 `DEMO1` 和带 DEMO 标记的数据。
+
+> `Demo12345!` 是公开演示密码。公开仓库或公开站点会暴露该密码；如果站点包含真实数据，请修改密码或删除 `DEMO1`。
 
 重新生成：
 
@@ -592,3 +596,19 @@ docs/SECURITY.md       角色、审计与安全边界
 
 - 发卡页面统一选择标签、QSL 卡、信封、信封规格和 SASE；确认发卡即生成打印任务。
 - 信封/标签与 QSL 卡是不同输出，可以同时生成；多 QSO 同卡仍只生成 1 张卡、1 封信封或 1 套标签。
+
+
+## 许可证
+
+本项目采用 **CC BY-NC-SA 4.0**：
+
+- 禁止商业使用
+- 必须保留原作者署名
+- 修改版必须继续使用相同许可证
+- 商业使用需要单独书面授权
+
+这是 **source-available**（源码公开）许可，不是 OSI 定义的开源许可证。
+
+完整文本见 [LICENSE](LICENSE)，署名和修改说明要求见 [NOTICE](NOTICE)。
+
+安装、升级和部署说明见 [docs/INSTALL.md](docs/INSTALL.md)。

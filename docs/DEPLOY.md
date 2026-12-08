@@ -326,7 +326,7 @@ cd /var/www/html/qsl
 sudo -u www-data php bin/demo-seed.php
 ```
 
-默认生成操作员账户 `DEMO1` / `Demo12345!`（只能操作自己的演示数据），并写入带 `DEMO` 标记的示例地址、六种状态发卡、收卡、EyeBall、交寄批次和标签/QSL/EyeBall、信封和 SASE 打印任务。演示数据归属 `DEMO1`，不会出现在管理员或其他账号；正式使用前可删除 `DEMO1` 和带 `DEMO` 标记的数据。
+默认生成操作员账户 `DEMO1` / `Demo12345!`（只能操作自己的演示数据），并写入带 `DEMO` 标记的示例地址、待打印/已打印/已寄出/已回卡/退信等状态发卡、收卡、EyeBall（需要模板）、交寄批次和标签/QSL/EyeBall、信封和 SASE 打印任务。演示数据归属 `DEMO1`，不会出现在管理员或其他账号；正式使用前可删除 `DEMO1` 和带 `DEMO` 标记的数据。
 
 ## 系统管理与一键登录
 
